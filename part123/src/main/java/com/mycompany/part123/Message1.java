@@ -6,11 +6,12 @@ package com.mycompany.part123;
 
 /**
  *
- * @author Katleho 
+ * @author Katleho
  */
 import java.util.*;
 import java.io.*;
 import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 public class Message1 {
     private static int totalMessages = 0;
@@ -41,7 +42,7 @@ public class Message1 {
 
     // ✅ Boolean checkMessageID()
     public Boolean checkMessageID() {
-        return messageID != null && messageID.length() <= 10;
+        return messageID != null && messageID.length() == 10;
     }
 
     // ✅ String checkRecipientCell()
@@ -72,17 +73,24 @@ public class Message1 {
         scanner.nextLine();
 
         switch(option) {
-            case 1: return "Message successfully sent";
-            case 2: return "Press 0 to delete the message";
-            case 3: return storeMessage();
-            default: return "Invalid choice";
+            case 1:
+                return "Message successfully sent";
+            case 2:
+                sentMessages.remove(this);
+                return "Message disregarded and deleted";
+            case 3:
+                return storeMessage();
+            default:
+                return "Invalid choice";
         }
     }
 
     // ✅ String printMessage()
     public static String printMessage() {
         StringBuilder sb = new StringBuilder();
-        for (Message1 m : sentMessages) {
+        int start = Math.max(0, sentMessages.size() - 5); // show last 5
+        for (int i = start; i < sentMessages.size(); i++) {
+            Message1 m = sentMessages.get(i);
             sb.append("Message #").append(m.messageNumber)
               .append(" | ID: ").append(m.messageID)
               .append(" | Recipient: ").append(m.recipient)
@@ -98,11 +106,23 @@ public class Message1 {
         return totalMessages;
     }
 
-    // ✅ String storeMessage()
+    // String storeMessage()
     public String storeMessage() {
-        try (FileWriter writer = new FileWriter("messages.json", true)) {
+        try {
             Gson gson = new Gson();
-            writer.write(gson.toJson(this) + "\n");
+            List<Message1> messages = new ArrayList<>();
+            File file = new File("messages.json");
+
+            if (file.exists()) {
+                messages = gson.fromJson(new FileReader(file), new TypeToken<List<Message1>>(){}.getType());
+                if (messages == null) messages = new ArrayList<>();
+            }
+
+            messages.add(this);
+
+            try (FileWriter writer = new FileWriter(file)) {
+                gson.toJson(messages, writer);
+            }
             return "Message successfully stored";
         } catch (IOException e) {
             return "Error storing message: " + e.getMessage();
@@ -116,5 +136,3 @@ public class Message1 {
     public String getText() { return text; }
     public String getMessageHash() { return messageHash; }
 }
-
-

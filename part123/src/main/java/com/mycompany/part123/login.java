@@ -6,14 +6,14 @@ package com.mycompany.part123;
 
 /**
  *
- * @author Katleho2
+ * @author Katleho
  */
-// login class handles user authentication
-class login {
+// Login class handles user authentication
+class Login {
     private User user;
 
     // Constructor receives registered user details
-    public login(User user) {
+    public Login(User user) {
         this.user = user;
     }
 
@@ -35,3 +35,5 @@ class login {
         }
     }
 }
+
+

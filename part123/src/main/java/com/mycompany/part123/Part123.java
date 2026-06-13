@@ -4,16 +4,14 @@
 
 package com.mycompany.part123;
 
+
 /**
  *
  * @author Katleho
  */
 import java.util.*;
 import java.io.*;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
-// User class
 class User {
     String firstName;
     String lastName;
@@ -30,104 +28,18 @@ class User {
     }
 }
 
-// login class
-class Login {
-    private User user;
 
-    Login(User user) {
-        this.user = user;
-    }
-
-    public boolean authenticate(String username, String password) {
-        if (user.username.equals(username) && user.password.equals(password)) {
-            System.out.println("Login successful! Welcome, " + user.firstName + " " + user.lastName);
-            return true;
-        }
-        System.out.println("LOGIN UNSUCCESSFUL. Invalid username or password!");
-        return false;
-    }
-}
-
-// Message class
-class Message {
-    private static int totalMessages = 0;
-    private int messageNumber;
-    private String messageID;
-    private String recipient;
-    private String text;
-    private String messageHash;
-
-    public Message(String recipient, String text) {
-        this.messageNumber = ++totalMessages;
-        this.messageID = generateMessageID();
-        this.recipient = recipient;
-        this.text = text;
-        this.messageHash = createMessageHash();
-    }
-
-    private String generateMessageID() {
-        Random rand = new Random();
-        long id = (long)(1000000000L + rand.nextDouble() * 9000000000L);
-        return String.valueOf(id);
-    }
-
-    private String createMessageHash() {
-        String[] words = text.split(" ");
-        String firstWord = words.length > 0 ? words[0] : "";
-        String lastWord = words.length > 1 ? words[words.length - 1] : firstWord;
-        return (messageID.substring(0,2) + ":" + messageNumber + ":" + firstWord + ":" + lastWord).toUpperCase();
-    }
-
-    public String getMessageID() { return messageID; }
-    public int getMessageNumber() { return messageNumber; }
-    public String getRecipient() { return recipient; }
-    public String getText() { return text; }
-    public String getMessageHash() { return messageHash; }
-
-    public String sendMessage(Scanner scanner) {
-        System.out.println("\nChoose option:");
-        System.out.println("1. Send now");
-        System.out.println("2. Disregard");
-        System.out.println("3. Store ");
-        int option = scanner.nextInt();
-        scanner.nextLine();
-
-        switch(option) {
-            case 1: return "Message successfully sent";
-            case 2: return "Press 0 to delete the message";
-            case 3: return storeMessage();
-            default: return "Invalid choice";
-        }
-    }
-
-    private String storeMessage() {
-        try {
-            Gson gson = new Gson();
-            List<Message> messages = new ArrayList<>();
-            File file = new File("messages.json");
-
-            if (file.exists()) {
-                messages = gson.fromJson(new FileReader(file), new TypeToken<List<Message>>(){}.getType());
-                if (messages == null) messages = new ArrayList<>();
-            }
-
-            messages.add(this);
-
-            try (FileWriter writer = new FileWriter(file)) {
-                gson.toJson(messages, writer);
-            }
-            return "Message successfully stored";
-        } catch (IOException e) {
-            return "Error storing message: " + e.getMessage();
-        }
-    }
-}
-
-// Main class
 public class Part123 {
     private static User registeredUser;
     private static Scanner input = new Scanner(System.in);
-    private static login loginSystem;
+    private static Login loginSystem;
+
+    // Arrays for tracking
+    private static List<Message1> sentMessages = new ArrayList<>();
+    private static List<Message1> disregardedMessages = new ArrayList<>();
+    private static List<Message1> storedMessages = new ArrayList<>();
+    private static List<String> messageHashes = new ArrayList<>();
+    private static List<String> messageIDs = new ArrayList<>();
 
     public static void main(String[] args) {
         while (true) {
@@ -140,17 +52,14 @@ public class Part123 {
             int choice = input.nextInt();
             input.nextLine();
 
-            if (choice == 1){
+            if (choice == 1) {
                 registerUser();
-            }
-            else if (choice == 2){
+            } else if (choice == 2) {
                 login();
-            }
-            else if (choice == 3){
+            } else if (choice == 3) {
                 System.out.println("Goodbye");
                 break;
-            }
-            else{
+            } else {
                 System.out.println("INVALID CHOICE, PLEASE CHOOSE FROM THE ABOVE OPTION (1, 2, 3)");
             }
         }
@@ -170,11 +79,8 @@ public class Part123 {
             System.out.println("Username must contain an underscore and max 5 characters.");
             System.out.print("Enter username: ");
             username = input.nextLine();
-            if (username.contains("_") && username.length() <= 5) {
-                break;
-            } else {
-                System.out.println("Invalid username. Try again.");
-            }
+            if (username.contains("_") && username.length() <= 5) break;
+            else System.out.println("Invalid username. Try again.");
         }
 
         String password;
@@ -182,11 +88,8 @@ public class Part123 {
             System.out.println("Password must have at least 8 characters, a number, and a special character.");
             System.out.print("Enter password here: ");
             password = input.nextLine();
-            if (isValidPassword(password)) {
-                break;
-            } else {
-                System.out.println("Invalid password. Try again.");
-            }
+            if (isValidPassword(password)) break;
+            else System.out.println("Invalid password. Try again.");
         }
 
         String cellPhoneNumber;
@@ -194,17 +97,12 @@ public class Part123 {
             System.out.println("Cell phone number must start with +27 followed by 9 digits.");
             System.out.print("Enter cell phone here: ");
             cellPhoneNumber = input.nextLine();
-
-            // ✅ Fixed validation
-            if (cellPhoneNumber != null && cellPhoneNumber.matches("\\+27\\d{9}")) {
-                break;
-            } else {
-                System.out.println("Invalid cell phone number. Format must be +27 followed by 9 digits (e.g., +27824339222).");
-            }
+            if ((cellPhoneNumber.startsWith("+27") && cellPhoneNumber.length() == 12 && cellPhoneNumber.substring(3).matches("\\d{9}"))) break;
+            else System.out.println("Invalid cell phone number. Format must be +27 followed by 9 digits.");
         }
 
         registeredUser = new User(firstName, lastName, username, password, cellPhoneNumber);
-        loginSystem = new login(registeredUser);
+        loginSystem = new Login(registeredUser);
         System.out.println("USER SUCCESSFULLY REGISTERED!!!");
     }
 
@@ -230,23 +128,23 @@ public class Part123 {
             System.out.println("1. Send messages");
             System.out.println("2. Show recently sent messages");
             System.out.println("3. Quit");
+            System.out.println("4. Stored Messages");
             System.out.print("Choose option: ");
 
             int choice = input.nextInt();
             input.nextLine();
 
-            if (choice == 1){
+            if (choice == 1) {
                 sendMessage();
-            }
-            else if (choice == 2){
-                System.out.println("Coming Soon");
-            }
-            else if (choice == 3){
+            } else if (choice == 2) {
+                System.out.println(Message1.printMessage());
+            } else if (choice == 3) {
                 System.out.println("Exiting.");
                 chatting = false;
-            }
-            else {
-                System.out.println("INVALID CHOICE, PLEASE CHOOSE FROM THE ABOVE OPTION (1, 2, 3)");
+            } else if (choice == 4) {
+                storedMessagesMenu();
+            } else {
+                System.out.println("INVALID CHOICE, PLEASE CHOOSE FROM THE ABOVE OPTION (1, 2, 3, 4)");
             }
         }
     }
@@ -266,13 +164,63 @@ public class Part123 {
             return;
         }
 
-        Message msg = new Message(recipient, text);
-        System.out.println("Message sent");
-        System.out.println("Message ID: " + msg.getMessageID());
-        System.out.println("Message Number: " + msg.getMessageNumber());
-        System.out.println("Message Hash: " + msg.getMessageHash());
+        Message1 msg = new Message1(recipient, text);
+        messageHashes.add(msg.getMessageHash());
+        messageIDs.add(msg.getMessageID());
 
-        System.out.println(msg.sendMessage(input));
+        String result = msg.sendMessage();
+        if (result.contains("sent")) sentMessages.add(msg);
+        else if (result.contains("disregard")) disregardedMessages.add(msg);
+        else if (result.contains("stored")) storedMessages.add(msg);
+
+        System.out.println(result);
+    }
+
+    private static void storedMessagesMenu() {
+        System.out.println("--- STORED MESSAGES MENU ---");
+        System.out.println("1. Display sender & recipient");
+        System.out.println("2. Display longest stored message");
+        System.out.println("3. Search by message ID");
+        System.out.println("4. Search by recipient");
+        System.out.println("5. Delete by hash");
+        System.out.println("6. Full report");
+        int choice = input.nextInt(); input.nextLine();
+
+        switch(choice) {
+            case 1:
+                for (Message1 m : storedMessages)
+                    System.out.println("Sender: " + registeredUser.username + " | Recipient: " + m.getRecipient());
+                break;
+            case 2:
+                Message1 longest = storedMessages.stream()
+                        .max(Comparator.comparingInt(m -> m.getText().length()))
+                        .orElse(null);
+                if (longest != null) System.out.println("Longest: " + longest.getText());
+                break;
+            case 3:
+                System.out.print("Enter ID: "); String id = input.nextLine();
+                storedMessages.stream()
+                        .filter(m -> m.getMessageID().equals(id))
+                        .forEach(m -> System.out.println("Recipient: " + m.getRecipient() + " | Message: " + m.getText()));
+                break;
+            case 4:
+                System.out.print("Enter recipient: "); String rec = input.nextLine();
+                storedMessages.stream()
+                        .filter(m -> m.getRecipient().equals(rec))
+                        .forEach(m -> System.out.println("Message: " + m.getText()));
+                break;
+            case 5:
+                System.out.print("Enter hash: "); String hash = input.nextLine();
+                storedMessages.removeIf(m -> m.getMessageHash().equals(hash));
+                System.out.println("Message deleted.");
+                break;
+            case 6:
+                for (Message1 m : storedMessages)
+                    System.out.println("ID: " + m.getMessageID() + " | Recipient: " + m.getRecipient() + " | Text: " + m.getText() + " | Hash: " + m.getMessageHash());
+                break;
+            default:
+                System.out.println("Invalid choice");
+        }
     }
 
     public static boolean isValidPassword(String password) {
@@ -281,4 +229,3 @@ public class Part123 {
         return password.length() >= 8 && hasNumber && hasSpecial;
     }
 }
-
